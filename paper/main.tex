@@ -1,0 +1,749 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.03in,top=.91in,bottom=.97in,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{15354A}
+\definecolor{teal}{HTML}{006F64}
+\hypersetup{pdfauthor={Ronak Patel (Avon Labs)}, pdftitle={Learning a Swarm Protocol from Zero: Context, Coverage and Interaction},colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\page}[1]{\clearpage\section{#1}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\V}{\mathcal V}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\topic}[1]{\par\smallskip\noindent\textcolor{teal}{\textbf{#1.}}\enspace}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.15em}
+\setlength{\emergencystretch}{1.5em}
+\pagestyle{plain}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\noindent\textcolor{teal}{\small\sffamily\bfseries COMMUNICATION AND LEARNING}\par
+\vspace{9pt}
+{\noindent\color{ink}\LARGE\bfseries Learning a Swarm Protocol from Zero:\\[3pt]
+Context, Coverage and Interaction\par}
+\vspace{12pt}
+\noindent\textbf{Ronak Patel}\\
+Avon Labs\\
+\href{mailto:ronak@avonlabs.com}{\texttt{ronak@avonlabs.com}}\par
+\vspace{8pt}\hrule\vspace{9pt}
+\noindent\textbf{Abstract.}
+How many joint situations must a team encounter before it can act on every
+unseen combination? We study sensors that invent private token assignments
+and a listener that learns through binary action feedback. In a family of
+causal permutation tables, a block of $b$ attributes with $V$ values each
+requires exactly $(V-1)V^{b-1}$ carefully chosen situations for guaranteed
+identification. We derive the full distribution of the identification time
+under uniform sampling, a finite transition bound and the conditional
+accuracy of an optimal listener. At four attributes of size four the median
+rises from 6 draws with separate slots to 801 with unrestricted prefix
+dependence. The wire budget is identical. We characterize the smallest
+positive distortion of Hamming edges in the causal class, giving an exact
+regularization threshold. A reversible mixing rule shows why visible
+noncompositionality alone cannot imply a sample lower bound. Finally,
+distributed indexing separates adaptive transmission from simultaneous
+broadcast, even after private symbol conventions are learned.
+
+\section{What is being learned?}
+A team sees a red square and a blue triangle. Can it communicate a red
+triangle on the first attempt? A listener might reuse two symbols, infer
+a predictable change of alphabet after the first symbol, or face an entirely
+new dictionary. All three mechanisms can achieve identical reward on the
+examples. They imply different predictions about a new combination.
+
+We separate three quantities. The \emph{number of possible transcripts}
+limits lossless communication. The \emph{number of independent conventions}
+controls what evidence transfers across examples. The \emph{order of
+information arrival} determines whether a speaker can condition its reply
+on a query. The first two questions admit a common finite model. For the
+third we change the task explicitly, since uncoupled sensors can transmit
+their own values simultaneously.
+
+Our results concern learnability under stated information restrictions.
+We give an executable training rule and analyze its information, without
+assuming that reward optimization spontaneously finds this architecture.
+
+\page{A decentralized convention game}
+Let $k,V\ge2$ and $\V=\{0,\ldots,V-1\}$. There are $N=k+1$ agents.
+Sensor $i$ observes only $s_i$ of $s\in\V^k$, expressed in a private local
+alphabet. A listener sees no state. At turn $i$ sensor $i$ broadcasts one
+symbol $m_i\in[M]$ after hearing the prefix. We use $[M]=\{0,\ldots,M-1\}$,
+$T=k$, $M=V$, and $B=\lceil\log_2 V\rceil$ physical bits per symbol.
+Unused bit strings are disallowed. Agents know the turn order, factor
+boundaries and cardinalities. Extra agents may listen passively.
+
+\topic{Grounding through action}
+For fixed hidden bijections $g_i:\V\to\V$, the listener must choose actions
+$a_i=g_i(s_i)$ for every $i$. The task score is the indicator of joint
+success. During training only, the listener receives the $k$ separate bits
+$[a_i=g_i(s_i)]$ and may retry on the same state. No agent receives the
+other's labels or a target dictionary. The environment supplies local
+correctness tests. These tests and the known factor alignment are genuine
+supervision. Without any signal tying actions to states, even permuting two
+action names would be observationally undetectable.
+
+\topic{One family of causal codes}
+Partition the ordered slots into $G=k/b$ consecutive blocks of size $b$
+dividing $k$. Within a block, let $p$ be the preceding wire symbols in that
+block. Each sensor maintains a permutation $e_{i,p}$ and sends
+$m_i=e_{i,p}(s_i)$. The listener stores a row
+$d_{i,p}=g_i\circ e_{i,p}^{-1}$, indexed by the same prefix. Every such
+encoder is bijective. Given a wire string, read the preceding symbols at
+each position and invert its row. Conversely, a lossless deterministic
+encoder on this schedule must use permutations when $M=V$. A collision at
+a reachable prefix between two values with identical remaining inputs
+would persist through all future turns. Induction from the root makes
+every prefix reachable.
+
+\topic{From empty tables}
+On first seeing a local value in a row, a speaker draws uniformly from its
+unused tokens and stores the choice forever. This samples a uniform random
+permutation lazily, independently per row. The listener tries unused
+actions in random order until success or a single possibility remains.
+Different coordinates can be tested in parallel. One draw costs at most
+$V-1$ episodes, counting at least one episode even for known rows.
+Failures concern only the queried token. After resolution they convey no
+extra information about the remaining bijection. Thus the information in
+the learning record equals that of the visited wire--action pairs.
+
+We count independent state draws $n$, distinct states $d$, and physical
+episodes separately. Test time permits no feedback or updates. All test
+accuracy below means exact joint action on a uniformly chosen unseen state.
+
+\page{The exact information left in a training record}
+Index a row by $r=(i,p)$. Let $S_r$ be its observed tokens and $u_r=V-|S_r|$.
+Use the conventions $0!=1$ and empty product one. The listener knows the
+wire sequences and the resolved actions. State draws are uniform and
+independent unless a design is explicitly specified.
+
+\begin{theorem}[Residual dictionaries]\label{thm:post}
+Under independent uniform row conventions there are exactly
+$L=\prod_r u_r!$ consistent listener dictionaries. They are equiprobable.
+The remaining information in bits is $\log_2 L$ and the best probability of
+recovering the entire dictionary is $1/L$. For a test wire $y$, put
+\[
+ w_r(t)=\begin{cases}1&t\in S_r,\\1/u_r&t\notin S_r.\end{cases}
+ \qquad
+ q(y)=\prod_{i=1}^k w_{(i,p_i(y))}(y_i).
+\]
+The optimal conditional probability of success on $y$ is $q(y)$. If $d<V^k$,
+optimal mean held-out accuracy equals
+\begin{equation}\label{eq:mass}
+ A=\frac{\prod_{j=1}^G H_j-d}{V^k-d},\qquad
+ H_j=\sum_{z\in\V^b}\prod_{i\text{ in block }j}w_{(i,p_i(z))}(z_{i}),
+\end{equation}
+where the entries of $z$ carry the corresponding global slot indices.
+\end{theorem}
+\begin{proof}
+Fix $g$. Composition with $g_i$ and inversion take uniform permutations
+to uniform permutations independently in each row. Each candidate maps
+uniform states bijectively to uniform wire strings, so the likelihood of
+the observed wire sequence is $V^{-kn}$ for every candidate. Given these
+wires and the listener's random coins, all candidates agreeing on the
+resolved pairs produce exactly the same feedback. In each row the $u_r$
+unused tokens can be matched arbitrarily to the $u_r$ unused actions.
+Multiplication gives $L$. All choices occur on some input because the wire
+space is full. A uniform distribution on $L$ choices has entropy
+$-L(1/L)\log_2(1/L)$, and no guess has probability above $1/L$.
+
+For one test wire the queried rows are distinct. A fresh token has each
+unused action with probability $(u_r-1)!/u_r!=1/u_r$ independently across
+these rows. Conditioning on being unseen removes only the observed wires.
+Thus no action vector has probability above $q(y)$ and any consistent
+completion attains it. Summing over wires factors by blocks. Each of the
+$d$ observed strings contributed one and must be removed. This proves
+\eqref{eq:mass}.
+\end{proof}
+
+The count also has a prior-free reading for exact recovery. If two
+completions remain possible, no learner can be right on all wires in
+both worlds. The probability statements use the stated prior and sampling
+law. A teacher who encodes clues through example selection changes that law.
+
+\page{How much sharing is enough?}
+Set $W=V^b$ and $P=V^{b-1}$. A block has $P$ final prefixes, each with $V$
+possible children. We call all children of one such prefix a sibling group.
+
+\begin{theorem}[Sharp designed coverage]\label{thm:cover}
+A record determines all actions exactly if and only if each sibling group
+in each block contains at least $V-1$ observed children. The smallest
+number of distinct training combinations that can do this is
+\[
+ d_*=(V-1)P.
+\]
+In particular slots need $V-1$ combinations and the full causal tree
+needs $V^k-V^{k-1}$. For the full tree, conditional mean held-out accuracy
+under Theorem~\ref{thm:post} is at most $V^{k-1}/(V^k-d)$.
+\end{theorem}
+\begin{proof}
+Two missing siblings can exchange their final actions without affecting
+the record. Conversely the coverage condition forces every final row by
+elimination. Each final prefix occurs, so every earlier edge lies above
+an observation. Summing the required child counts in one block gives the
+lower bound. For equality enumerate every length-$(b-1)$ local input prefix
+followed by each of $0,\ldots,V-2$, repeating that block in all $G$ positions.
+Bijection on prefixes and within rows preserves coverage. For the accuracy
+bound, group unseen wires by their penultimate prefix. For a group with
+$u>0$ unseen children, each has final weight $1/u$ and earlier weights at
+most one. Sum over at most $V^{k-1}$ groups and divide by $V^k-d$.
+\end{proof}
+
+In particular accuracy $\alpha>1/V$ requires
+$d\ge V^k(1-1/(\alpha V))$ in the full tree. With fixed $\alpha>1/2$ this
+is $\Omega(V^k)$ uniformly for $V\ge2$. The bound applies to any listener
+facing the random conventions, even one allowed to guess outside the model.
+Averaging implies a worst-case convention with no better expected accuracy.
+
+\topic{Flat holistic benchmark}
+A single independent uniform permutation of $D=V^k$ meanings is a different
+experiment, realizable by a jointly informed sender. After $d<D$ resolved
+entries there are $(D-d)!$ equally likely completions by direct counting.
+Each unseen token has best success $1/(D-d)$ and all are determined exactly
+at $D-1$. This proves the flat lookup bound without granting a distributed
+sensor access to the joint state.
+
+\topic{Why arbitrary nonfactorization is insufficient}
+Let $z_i$ be independent slot symbols. Send $y_1=z_1$ and
+$y_i=z_i+y_{i-1}\pmod V$ thereafter. Subtraction of the previous wire
+recovers $z_i$. This public rule mixes coordinates and preserves every
+learning guarantee of slots. Public structure need not contain a dictionary.
+
+\page{The distribution of the coverage time}
+Let $\tau_b$ be the first draw at which all actions are identified in the
+block model. The following formula permits exact evaluation far into the
+tail without simulating rare events.
+
+\begin{theorem}[Finite sampling law]\label{thm:cdf}
+Define $F(0,0)=1$, $F(n,0)=0$ for $n>0$, $F(0,j)=0$ for $j>0$, and
+$F(n+1,j)=j(F(n,j)+F(n,j-1))$ for $j\ge1$. Then
+\begin{equation}\label{eq:cdf}
+ \PP(\tau_b\le n)=
+ \left[W^{-n}\sum_{h=0}^{P}\binom{P}{h} V^h F(n,W-h)\right]^G .
+\end{equation}
+For $W>2$, write $J=GP\binom V2$ and $a=-\ln(1-2/W)$. A sufficient
+integer draw budget for success with probability at least $1-\delta$ is
+\begin{equation}\label{eq:budget}
+ n=\left\lceil\frac{\ln(J/\delta)}a\right\rceil
+ \ \le\ \left\lceil\frac W2\ln(J/\delta)\right\rceil,\qquad 0<\delta<1 .
+\end{equation}
+For $W=2$ one draw always suffices and zero draws never suffice.
+\end{theorem}
+\begin{proof}
+For a fixed set of $j$ labels, $F(n,j)$ counts strings using every label at
+least once. The last symbol has $j$ choices. Before it, either all $j$ were
+seen or exactly that symbol was missing. These cases give the recurrence
+and the empty string gives the initial values.
+
+In one block the observed set can omit at most one label per sibling
+group. If $h$ are missing, choose $h$ groups and one missing child in each.
+On that fixed support there are $F(n,W-h)$ possible sequences. The supports
+are disjoint events, all $W^n$ strings are equally likely and the $G$
+blocks are independent, proving \eqref{eq:cdf}. Equivalently the support
+counts by size are the coefficients of $(z^V+Vz^{V-1})^P$.
+
+Failure is the union over $J$ sibling pairs of the event that neither
+member occurs. One pair survives $n$ independent draws with probability
+$(1-2/W)^n$. Summing and solving $J e^{-an}\le\delta$ gives the first
+budget. Integrating $1/(1-t)\ge1$ from zero to $2/W$ proves $a\ge2/W$.
+The binary single-slot case follows by elimination in every slot.
+\end{proof}
+
+For slots, the budget is $O(V\ln(kV/\delta))$ combinations, stronger than
+$O(kV\ln(kV/\delta))$ because one situation exposes all $k$ attributes.
+The latter order counts individual attribute exposures. The episode bound
+is a further factor of at most $V-1$ for the feedback mechanism here.
+
+\page{Locating the transition on both sides}
+The union bound alone does not establish that a smaller sample fails.
+Overlapping missing pairs are positively correlated. Their covariance
+can be bounded using only the expected number of missing pairs.
+
+\begin{theorem}[Finite transition window]\label{thm:window}
+For $W>2$ and $n\ge1$, put $\mu=Je^{-an}$. Then
+\begin{equation}\label{eq:window}
+ \frac{\mu}{\mu+1+2\sqrt{2\mu/(GP)}}
+ \le \PP(\tau_b>n)\le\min(1,\mu).
+\end{equation}
+Consequently, along any sequence with $J\to\infty$, for any fixed
+$0<\eta<1$, identification tends to probability zero below
+$(1-\eta)\ln J/a$ and to one above $(1+\eta)\ln J/a$.
+\end{theorem}
+\begin{proof}
+Write $X$ for the sum of the $J$ missing-pair indicators, each of mean
+$q=(1-2/W)^n$. Their variances sum to at most $Jq=\mu$. Across different
+blocks they are independent. Within a block two disjoint pairs, when they
+exist, have joint probability $(1-4/W)^n\le(1-2/W)^{2n}=q^2$. Their
+covariance contributes at most zero.
+
+Each pair has exactly $2(V-2)$ other pairs sharing a child. When these
+exist, missing both requires missing three labels, of probability
+$(1-3/W)^n\le q^{3/2}$. Indeed the convex function $(1-x)^{3/2}$ lies
+above its tangent $1-3x/2$ at zero, and we take $x=2/W$.
+Counting ordered pairs in the variance expansion gives
+\[
+ \operatorname{Var}X\le \mu+2J(V-2)q^{3/2}
+ \le \mu\bigl(1+2\sqrt{2\mu/(GP)}\bigr),
+\]
+where $(V-2)^2\le V(V-1)$ was used. By Cauchy--Schwarz,
+$(\E X)^2=(\E[X\mathbf1_{X>0}])^2\le \E[X^2]\PP(X>0)$.
+Insert $\E[X^2]=\mu^2+\operatorname{Var}X$ and use the earlier union
+bound. Below the stated location $\mu\ge J^\eta$ so the lower bound
+tends to one. Above it $\mu\le J^{-\eta}$ so the upper bound tends to zero.
+\end{proof}
+
+\topic{Scale and interpretation}
+At $an=\ln J+c$, the mean is $e^{-c}$. For instance $c\ge\ln 20$ gives
+failure at most $0.05$, while $c\le-\ln 4096$ gives failure at least
+$4096/(4097+2\sqrt{8192})>0.95$. These are conservative bounds.
+Use \eqref{eq:cdf} for integer quantiles. The result concerns certainty
+on every input. Many predictions can already be correct while a few
+unresolved sibling pairs keep the certificate out of reach.
+
+\page{What maximal compression fails to select}
+For a deterministic protocol write $E$ for its state-to-wire map and $D$
+for its wire-to-action map. Let $g$ act coordinatewise as before. For a
+nonempty training set $S$ let $\ell_S$ be the fraction of states with
+$D(E(s))\ne g(s)$. Consider joint optimization, distinct from inference
+with the speaker conventions already fixed.
+
+\begin{theorem}[Reward ambiguity]\label{thm:ambiguity}
+Lossless reconstruction requires $M^T\ge V^k$ on a fixed schedule with
+one symbol per turn. At equality with $T=k,M=V$, the full causal family
+contains $(V!)^{(V^k-1)/(V-1)}$ distinct encoder--listener pairs perfect on
+every state. Exactly $(V!)^k$ of these have one permutation per slot.
+For any $S$ missing two final siblings there is also a causal bijective
+pair with zero training error that fails on both siblings.
+\end{theorem}
+\begin{proof}
+The $V^k$ required actions are distinct, so two states with the same
+transcript would force an error. There are at most $M^T$ transcripts.
+At equality the encoder is a bijection. In the sensor schedule the
+permutation argument of Section~2 applies to every reachable row.
+There are $1+V+\cdots+V^{k-1}$ rows, each with $V!$ choices. A change in
+any row changes the map, as witnessed by the first changed level and an
+input reaching that row. Each encoder has the unique perfect listener
+$g\circ E^{-1}$, also a causal row map. Tying rows at a level leaves $k$
+choices of permutations, one per level. Finally use the identity encoder
+and swap just the two absent final actions in the listener row for their
+prefix. Every training action is unchanged.
+\end{proof}
+
+Even if every sibling group is covered, the first ambiguity persists.
+An unconstrained tabular decoder can also change a single untrained
+entry to a wrong action without affecting any observation. A reward-only
+optimizer has no general reason to prefer a reusable convention.
+
+\topic{A geometric alternative}
+For a map $F:\V^k\to\V^k$ and Hamming distance $d_H$, define the total
+edge distortion
+\[
+ R(F)=\sum_{\{x,y\}:\ d_H(x,y)=1}\left|d_H(F(x),F(y))-1\right|.
+\]
+Each unordered pair occurs once. This is a counterfactual penalty on
+complete tables. It requires no correct-action labels, but access to the
+map beyond the training set is essential. We next compute its exact first
+positive value for the sensor schedule. The edge criterion is distinct
+from a correlation between all pairwise distances.
+
+\page{An exact regularization gap}
+\begin{lemma}\label{lem:cut}
+Every nonempty proper subset of $\V^d$, $d\ge1$, has at least $d(V-1)$
+Hamming edges crossing its boundary.
+\end{lemma}
+\begin{proof}
+For $d=1$ a set of size $r$ has $r(V-r)\ge V-1$ crossing edges. For $d\ge2$
+split by the last coordinate. Two or more partially occupied layers give
+at least $2(d-1)(V-1)\ge d(V-1)$ edges by induction. One partial layer
+gives $(d-1)(V-1)$ internally and at least one edge to each of the $V-1$
+other layers, each full or empty. With no partial layers, $r$ full layers
+give $r(V-r)V^{d-1}$ crossings. This suffices since $V^{d-1}\ge 2^{d-1}
+\ge d$ by induction.
+\end{proof}
+\begin{theorem}[Sharp edge threshold]\label{thm:gap}
+For causal permutation maps, $R(F)=0$ exactly for slot products. The least
+positive value is $\Delta=2(k-1)(V-1)$. For
+$\ell_S+\lambda(R(E)+R(D))$, $\lambda>0$, every minimizer is a slot
+product pair fitting $S$. Every nonproduct pair costs at least
+$\lambda\Delta$ and this bound is attained when two final siblings are
+absent. At $\lambda=0$ nonproduct optima exist for every $S$.
+\end{theorem}
+\begin{proof}
+A slot product preserves distances. Otherwise take a level $i\ge2$ with
+varying permutations, indexed here by the preceding \emph{input} symbols.
+This reindexing is bijective on prefixes. A nonempty proper class carrying
+one permutation has at least $(i-1)(V-1)$ crossing edges by
+Lemma~\ref{lem:cut}. The two permutations on each such edge differ on
+at least two current values, since they are bijections. For each such
+value and each common suffix, the output differs at level $i$ and at the
+original changed coordinate, whose preceding inputs agree. These are
+distinct input edges. Hence
+\[
+ R(F)\ge 2(i-1)(V-1)V^{k-i}\ge 2(k-1)(V-1),
+\]
+using $V^{k-i}\ge1+k-i$. A transposition in just one final row of the
+identity attains equality. Exactly two last values stretch each incident
+prefix edge by one and all other edges retain length one.
+
+The identity and $g$ attain zero objective. Nonnegativity and the gap
+prove the claim for positive weight, with equality for the listener swap
+of Theorem~\ref{thm:ambiguity}. That theorem gives the zero-weight tie.
+\end{proof}
+For arbitrary tables impose a validity charge $\Delta$ per map outside
+the causal permutation class in addition to $R$. The same threshold then
+holds by nonnegativity. Within the class, tying rows implements the hard
+constraint directly. Slot coverage is still required to force correct
+actions everywhere.
+
+\page{The price of answering before hearing a query}
+Consider a separate game with $T\ge2$, $B\ge1$, $V=2^B$ and
+$L=V^{T-1}$. Each of $T-1$ sensors sees one digit of a base-$V$ address
+$I\in[L]$. One database agent holds $X\in\{0,1\}^L$. A passive listener
+must output $X_I$. Thus $N=T+1$. This is distributed indexing.
+One round here means simultaneous messages, with each sender using only
+its input and randomness. We allow all sensors to speak simultaneously
+and even give the listener $I$ for free in the lower bound. Message sizes
+are fixed budgets with padding and no timing channel.
+
+\begin{theorem}[Interactive versus simultaneous]\label{thm:index}
+With established conventions the task takes at most $(T-1)B+1$ bits
+in $T$ turns. In one simultaneous round the database alone needs at least
+$L$ bits for zero error. For independent uniform $I,X$, even with shared
+randomness, average error at most $0\le\eps<1/2$ requires at least
+$L(1-h_2(\eps))$ database bits, where
+$h_2(t)=-t\log_2t-(1-t)\log_2(1-t)$ with $0\log_2 0=0$.
+\end{theorem}
+\begin{proof}
+Each sensor sends its digit in turn. The database reads the address and
+broadcasts the indexed bit. In simultaneous play, two different databases
+with the same message differ at some index. For that query all other
+messages coincide so the listener must err on one. Thus $2^c\ge2^L$ for
+$c$ database bits. Zero average error on the finite uniform domain permits
+fixing all random coins to achieve zero error.
+
+For positive error fix coins giving average error at most $\eps$ by
+averaging. For each message $m$ form the string $z_m$ of listener answers
+to all $L$ queries, simulating all sensor messages. For uniform $X$ the
+expected Hamming distance $D_X=d_H(X,z_{m(X)})$ is at most $L\eps$.
+For $0<r<1$, convexity of $r^t$ gives
+\[
+ 2^L r^{L\eps}\le \sum_x r^{D_x}
+ \le \sum_m\sum_x r^{d_H(x,z_m)}
+ \le 2^c(1+r)^L .
+\]
+The middle sum includes the assigned center for every string. The final
+factor follows by choosing a match or mismatch independently at each
+position. Taking binary logs gives $c\ge L(1+\eps\log_2 r-\log_2(1+r))$.
+Substitute $r=\eps/(1-\eps)$ and expand to obtain the claim.
+\end{proof}
+
+At $B=1$ the cost is $T$ versus at least $2^{T-1}$ bits. This compares
+one round with a scheduled $T$-turn solution. With concurrent sensors two
+adaptive rounds suffice. It proves no hierarchy between adjacent rounds.
+
+\page{Learning the interactive relay}
+The query task can also begin without a shared code. Treat the database as
+the listener for the address and as a new speaker for the answer. Its
+address actions select actual rows of the database. Each digit action
+has a fixed private target as in Section~2. During calibration the
+database receives only digitwise correctness bits for its proposed
+address. Once calibrated on a presented query, it reads the selected bit
+and assigns it a private token in a binary output alphabet. The final
+listener receives a correctness bit for its guessed answer. No agent
+observes a transmitted target token chosen by a teacher.
+
+\begin{corollary}[Calibration]\label{cor:relay}
+With separate address slots, $V-1$ designed address combinations suffice
+to calibrate the relay and are necessary for a guarantee under the
+specified digit feedback and opaque independent conventions. Under uniform
+independent addresses the coverage law is \eqref{eq:cdf} with $k=T-1$ and
+$b=1$, including the single-digit case. The one-round lower bound remains
+valid for new independent databases and addresses after calibration.
+\end{corollary}
+\begin{proof}
+Use $V-1$ local levels per digit in parallel, resolving the database
+agent's action rows by retries. One correct or incorrect guess on the
+first actual returned bit fixes the binary output dictionary by
+elimination. In the calibration schedule the answer is trained only
+after the queried address has been resolved. With two unvisited levels
+of one digit, swapping their conventions leaves every calibration
+observation unchanged. A new wire query using one of these tokens
+addresses two different entries across the two worlds. Choose a database
+with distinct bits at those entries. No common rule is correct in both
+worlds. The sampling formula follows by independence of the digits.
+For fresh test inputs, training records and any retained randomness are
+independent of the new address and database. They may be included in the
+random coins fixed in Theorem~\ref{thm:index}.
+\end{proof}
+\begin{center}
+\includegraphics[width=.97\linewidth]{../figures/relay.pdf}\\[-1pt]
+\parbox{.96\linewidth}{\small\textbf{Figure 1.} Three binary sensors address
+a database in turns 1--3. The answer arrives on turn 4. The right panel
+counts total interactive bits and the simultaneous database contribution
+alone, at $B=1$. The address shown uses zero-based indexing.}
+\end{center}
+The computation has an exponentially large input at the database agent.
+The result saves communication. It provides no compression guarantee for
+the database itself or for the work of acquiring its contents.
+
+\page{An experiment with no initial dictionary}
+We use $k=V=4$, five agents, four turns and two bits per turn. Each of 256
+independent replicates draws hidden action permutations and a length-768
+stream of uniform states with replacement. The same states and action
+conventions feed all four conditions. Every run begins with empty tables.
+
+\begin{center}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Condition & Context for the learned row & Rows & Designed minimum\\
+\midrule
+Slots & None & 4 & 3\\
+Pairs & Reset after every two turns & 10 & 12\\
+Tree & Entire preceding wire & 85 & 192\\
+Shear & None after public subtraction & 4 & 3\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Protocol}
+At every draw each sensor calls its private table with its local value
+and allowed wire prefix, allocating an unused symbol if necessary. Only
+the wire and slot position reach the listener. It guesses unused actions
+without replacement using separate correctness tests. If a row has only
+one remaining action, the listener can fill it by elimination. Resolved
+coordinates retain their actions during retries. Episodes count the
+maximum simultaneous attempts across coordinates, with a minimum of one
+per draw. The tree allows every dependence on past messages permitted by
+the schedule. Slots implement the zero-distortion constraint exactly.
+Shear and Slots share random choices to isolate the effect of changing
+wire geometry.
+
+\topic{Scoring without leakage}
+At each checkpoint we freeze the known mappings and draw a uniform
+completion of every unresolved listener row. We score the resulting
+deterministic policy on every unseen state, weighting states equally
+within a run. We separately record whether coverage forces perfection,
+whether this completion actually succeeds everywhere, and the conditional
+mean in \eqref{eq:mass}. Training accuracy after resolving each draw is
+one and is asserted at every checkpoint.
+
+The simulation defers evaluation of speaker rows until the end of each
+stream. This implements a single latent random permutation per row.
+For any fixed stream, sampling unused tokens in order of first visit has
+the same law as drawing the whole permutation before training, since each
+next token is uniform among those left. Earlier listener snapshots never
+see later feedback. Evaluation does not update either side.
+
+\topic{Geometry}
+For all $\binom{256}{2}=32{,}640$ unordered distinct state pairs, compute
+Hamming distances in state and wire spaces. Topographic similarity is
+Pearson correlation of the two midrank vectors (Spearman correlation with
+ties). It describes the full latent speaker map. It is constant across
+checkpoints within a run. This statistic cannot measure progress in
+listener learning, and a high value is never used as a stopping rule.
+
+\page{Results on unseen combinations}
+\begin{center}
+\includegraphics[width=\linewidth]{../figures/learning.pdf}\\[-2pt]
+\parbox{.97\linewidth}{\small\textbf{Figure 2.} In A, curves give the exact
+coverage law and points give empirical frequencies. In B, lines connect
+sample averages of conditional predictions from \eqref{eq:mass}. Points
+give realized means with bars of two standard errors across runs.
+Shear coincides with Slots. Horizontal axes use logarithmic spacing.}
+\end{center}
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Held-out accuracy by draw count} &
+ \multicolumn{2}{c}{Exact quantiles} & Wire rank\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+ & 8 & 32 & 256 & $50\%$ & $95\%$ & correlation\\
+\midrule
+Slots & .963 & 1.000 & 1.000 & 6 & 9 & 1.000\\
+Pairs & .395 & .955 & 1.000 & 32 & 52 & .558\\
+Tree & .073 & .182 & .570 & 801 & 1136 & .269\\
+Shear & .963 & 1.000 & 1.000 & 6 & 9 & .155\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent Quantiles are the smallest integer $n$ at which \eqref{eq:cdf}
+reaches the stated probability. They include values beyond the simulated
+range. At eight draws the standard errors of the four accuracies in table
+order were $.0085,.0082,.0014,.0085$. On average these draws contained
+7.90 distinct states. Slots used 11.46 episodes, Pairs 17.34 and Tree
+21.52. Equal coverage budgets therefore entail different interaction costs.
+
+\topic{Identification versus luck}
+At 768 draws Tree had seen 243.49 distinct states on average and attained
+$.938$ mean accuracy. Only $114/256$ records determined all remaining
+actions, while $174/256$ sampled completions happened to be perfect.
+This gap is the cost of certifying a guarantee instead of measuring one
+successful completion.
+
+\topic{What predicts transfer?}
+Shear produced lower rank correlation than Tree and the same predictions
+as Slots. Its wire geometry changes but the listener removes that change
+before learning. In this experiment the transferable information is
+captured by the residual row counts. The four conditions do not establish a
+universal ordering of learning algorithms or communication metrics.
+
+\page{When only joint reward is available}
+The distinction between draws and episodes matters even with perfect
+factorization. Suppose the only feedback is the single bit
+$[a=g(s)]$. The team can repeat a state and arrange local changes, but
+no one sees a target label. In wire coordinates the hidden listener rule
+is a product of $k$ independent permutations.
+
+\begin{theorem}[The first successful action]\label{thm:scalar}
+Any learner guaranteed to identify this product with joint equality
+feedback alone needs at least $V^k-1$ queries in the worst case, even
+with arbitrary wire queries. There is a procedure using
+$1+k(V-2)$ distinct states and at most
+\[
+ V^k-1+k\,(V-1)(V-2)/2
+\]
+queries. If only the number of distinct states matters, $V-1$ suffice.
+\end{theorem}
+\begin{proof}
+Start with $(V!)^k$ product dictionaries. For any query consisting of a
+wire and an action vector, exactly $((V-1)!)^k$ initial dictionaries
+answer yes. Follow an adaptive algorithm along its path of negative
+replies. Each reply excludes at most this many candidates. After at most
+$V^k-2$ such replies, at least $2((V-1)!)^k\ge2$ remain. The path is
+therefore feasible and two surviving products disagree somewhere.
+This argument applies also to random coins fixed for a zero-error,
+worst-case query guarantee, since the hypothesis class is finite.
+
+Choose an anchor state. Try distinct action vectors until one succeeds
+or the last is forced, requiring at most $V^k-1$ queries. Keep the anchor
+values fixed except in one slot at a time. For each slot expose $V-2$
+new values. On each such state all unchanged actions are known, so the
+joint bit tests precisely the new action. The numbers of necessary tests
+are at most $V-2,V-3,\ldots,1$ in that slot. The last unused value is
+inferred. Summing proves both counts. Alternatively use the $V-1$
+diagonal states of Theorem~\ref{thm:cover} and resolve each entire vector
+by exhaustive guesses. The same elimination argument completes all rows.
+\end{proof}
+
+\topic{Example}
+For $k=V=3$ the anchor design uses four distinct states and at most
+$26+3=29$ trials. Enumerating all $6^3=216$ product dictionaries attains
+this maximum for lexicographic guesses. The lower bound is 26, so we
+make no claim that the upper bound is exact for the whole learning
+process. Separate correctness bits can reduce a first vector search
+to at most two parallel trials in this example.
+
+This is an information restriction on the action interface. A shaped
+reward, a known anchor or direct access to a smaller subtask changes the
+query family and can remove the counting obstruction.
+
+\page{Protocol choices and relation to previous work}
+\topic{Training recipe}
+Assign one sensor to each slot, $T=k$ and $M=V$. Use a fixed order and
+reserve unused bit strings. Keep independent sender allocations and
+receiver action tables, sharing each across all prefixes. This implements
+the zero-distortion constraint without evaluating exponentially many
+edges. For full tables and exact optimization any positive coefficient
+in Theorem~\ref{thm:gap} suffices. An additive objective tolerance smaller
+than $\lambda\Delta$ excludes nonproducts. Requiring it also below
+$1/|S|$ forces perfect training fit.
+
+When local levels can be scheduled, align $V-1$ different levels across
+all slots and reserve all remaining combinations for testing. The
+listener can certify coverage by counting tokens alone. For random
+training use \eqref{eq:cdf} or stop once every row has at most one
+unmatched token. With a fixed test set, ensure the remaining support
+allows this condition. Repeated sampling from a restricted support
+generally invalidates \eqref{eq:cdf}. Freeze conventions before scoring.
+Report distinct states, total trials, feedback type, exact joint accuracy
+and coverage separately. If prefixes are needed, reset context at the
+shortest justified block length and verify every sibling group. For
+conditional queries allow a reply after the address is known.
+
+\topic{Prior work}
+Kottur et al.~\cite{kottur} found effective communication without
+interpretable structure in a cooperative dialogue game and studied
+restrictions that encouraged structure. The reward tie here is a finite
+analogue. Chaabouni et al.~\cite{chaabouni} found generalization without
+a consistent association with measured compositionality. Our shear
+control makes a related distinction exact for a specified public inverse.
+
+Brighton~\cite{brighton} and Smith, Kirby and Brighton~\cite{smith}
+study how restricted transmission across generations can favor structure.
+Brighton and Kirby~\cite{topo} examine topographic mappings. Our learners
+interact within one team. Our sample law measures missing evidence about
+fixed random conventions, without cultural replacement or selection.
+The communication comparison follows Yao's communication
+framework~\cite{yao} and the classical indexing problem. Its entropy
+factor is familiar from random access codes~\cite{nayak}. We include
+an elementary classical proof and claim no new indexing lower bound.
+
+\topic{Scope}
+The contribution is the combination of an exact coverage and prediction
+law, a finite transition bound, and a sharp edge gap for this causal
+family. We make no priority claim. Known factor alignment, noiseless
+public turns, frozen allocations and access to repeated situations are
+substantive restrictions. Learning how to discover the factors, adapting
+to drifting teammates and proving convergence for neural policies remain
+outside the analysis.
+
+\page{Computational checks and reproducibility}
+The accompanying program constructs the finite instances directly. For
+$(V,k)=(2,3)$ it enumerates all 128 causal permutation maps, of which 8
+are products. For $(3,2)$ the counts are 1296 and 36. In each case the
+smallest positive edge distortion is 4. Against identity observations it
+tests all 256 and 512 training subsets, respectively, for both slot and
+tree classes. It compares the number of consistent maps and their total
+number of correct predictions against Theorem~\ref{thm:post}. It checks the
+support polynomial symbolically and enumerates ordered samples through
+length five. A separate flat dictionary has six labels.
+
+For a four-bit database it enumerates all $2^{16}$ binary encoders. For
+each message and queried position, the more frequent bit maximizes the
+number of correct answers in that cell. Summing these maxima gives a best
+one-bit simultaneous success probability of $44/64$. With three binary
+address digits it calibrates all 16 choices of private binary conventions
+and checks $16\cdot256\cdot8=32{,}768$ interactive cases. The joint-reward
+experiment uses the anchor design of Theorem~\ref{thm:scalar}.
+
+The simulation uses root seed 271828 with separate streams for training
+states, target permutations, speakers, listener search and test
+completions. The data file includes standard errors, exact coverage
+probabilities and conditional accuracy averages at all 21 checkpoints.
+Uncertainty is across runs, with dependent measurements within each run.
+The analytic arguments establish the bounds. Enumeration and simulation
+check implementations and illustrate finite sizes.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{kottur} S. Kottur, J. M. F. Moura, S. Lee and D. Batra.
+\href{https://aclanthology.org/D17-1321/}{Natural language does not emerge
+``naturally'' in multi-agent dialog}. EMNLP, 2962--2967, 2017.
+\bibitem{chaabouni} R. Chaabouni, E. Kharitonov, D. Bouchacourt, E. Dupoux and
+M. Baroni. \href{https://aclanthology.org/2020.acl-main.407/}{Compositionality
+and generalization in emergent languages}. ACL, 4427--4442, 2020.
+\bibitem{brighton} H. Brighton.
+\href{https://doi.org/10.1162/106454602753694756}{Compositional syntax from
+cultural transmission}. Artificial Life 8(1), 25--54, 2002.
+\bibitem{smith} K. Smith, S. Kirby and H. Brighton.
+\href{https://doi.org/10.1162/106454603322694825}{Iterated learning:
+A framework for the emergence of language}. Artificial Life 9(4), 371--386, 2003.
+\bibitem{topo} H. Brighton and S. Kirby.
+\href{https://pubmed.ncbi.nlm.nih.gov/16539767/}{Understanding linguistic
+evolution by visualizing the emergence of topographic mappings}.
+Artificial Life 12(2), 229--242, 2006.
+\bibitem{yao} A. C. Yao.
+\href{https://doi.org/10.1145/800135.804414}{Some complexity questions
+related to distributive computing}. STOC, 209--213, 1979.
+\bibitem{nayak} A. Nayak.
+\href{https://arxiv.org/abs/quant-ph/9904093}{Optimal lower bounds for
+quantum automata and random access codes}. FOCS, 1999.
+\end{thebibliography}
+\endgroup
+\end{document}
